@@ -1,0 +1,200 @@
+---
+name: figma-mcp-router
+description: "Read this skill before ANY Figma task to select the correct Figma MCP server or the figma-cli. Trigger on: design to code, motion to code, export video, design tokens, token sync, variables, Code Connect, design system from code, component docs, parity check, slots, component set, FigJam, annotations, comments, capture website, HTML to Figma, render JSX, download assets, blame, version diff, changelog, Figma Slides, speaker notes, shaders, generative plugin, Weave, shared library, rate limit, 429, figma-cli. Thai triggers: งาน Figma ทุกประเภท, design token, ดึง token เป็น code, sync token กลับ Figma, สร้าง component, ตรวจ parity, ตรวจ drift, จัดการ design system, ดึง design system จาก code, FigJam board, annotation, generate code จาก design, batch variable, ดาวน์โหลด asset, ใครแก้ไฟล์, เทียบ version, สร้าง changelog, สไลด์, บทพูดสไลด์, ดึง component ข้ามไฟล์, ติด rate limit, ใช้ MCP หรือ CLI ตัวไหน."
+metadata:
+  version: "2.0.0"
+---
+
+<default_to_action>
+Select and use the correct route immediately after reading this skill. Do not ask the user which tool to use — infer it from the Decision Matrix. When the match is ambiguous, run the TypeSafe router (below) instead of asking. If the task spans several routes, use them together per the complementary workflow.
+</default_to_action>
+
+<use_parallel_tool_calls>
+Make independent Figma tool calls in parallel where results do not depend on each other. For example, read component specs and fetch token values simultaneously when neither depends on the other.
+</use_parallel_tool_calls>
+
+# Figma MCP Router
+
+Picks one of three routes per task:
+
+| Route | What it is | Wins at |
+|---|---|---|
+| **Official** | Figma-hosted remote MCP (first-party) | code-gen, Code Connect, DS discovery, asset I/O, motion/video/shaders, `use_figma` canvas writes incl. Slides speaker notes |
+| **Console** | Figma Console MCP (self-hosted, Desktop Bridge plugin) | DS operations: tokens, batch variables, audit, parity, docs, slots, FigJam edits, Slides structure, version forensics |
+| **figma-cli** | Local CLI over Figma Desktop CDP (`figma-cli`, not an MCP) | JSX canvas writes with no API key and no quota, live-website recreate, CI drift checks |
+
+> **Data as of 2026-10-03** · Official 40 tools · Console v1.40.9 (121 tools Local mode, 96 Cloud mode) · figma-cli v2.2.5
+> Framelink / Sunnyside / Claude Talk to Figma are not installed here — do not route to them.
+
+**Availability check first.** Route only to what is actually connected. Official tools may appear under more than one server prefix — match on tool name (`get_design_context`), not prefix. Some Official tools are gated per account (`generate_figma_design`, `generate_deck`, `html_to_figma`): treat them as unavailable unless they appear in the tool list. figma-cli: `figma-cli status` must report both CDP and daemon connected. Console Cloud mode lacks Local-only tools (`figma_ds_*`, `figma_execute_across_files`).
+
+## Decision Matrix
+
+The **Fallback** column is the only allowed substitute when the route is unavailable or quota-blocked. `none` = no equivalent: retry once, tell the user, stop. Never substitute a different capability.
+
+| Task | MCP | Primary Tool | Fallback |
+|------|-----|-------------|----------|
+| Generate framework-specific code (React, Vue, SwiftUI…) from a static Figma design: layout, styles, components | Official | `get_design_context` | figma-cli: `figma-cli export-jsx` (React only) |
+| Turn a Figma animation, transition or motion timeline into code (CSS @keyframes, motion.dev, React) | Official | `get_motion_context` (after `get_design_context`) | none |
+| Render an animation timeline node to an MP4 video file | Official | `export_video` | none |
+| Map Figma components to codebase components with Code Connect | Official | `add_code_connect_map`, `get_code_connect_suggestions`, `list_file_components_for_code_connect` | none |
+| Find which components or tokens exist in the design system libraries (discovery, not export) | Official | `search_design_system` | Console: `figma_search_components` |
+| Read which libraries are bound to the file | Official | `get_libraries` | Console: `figma_get_library_components` |
+| Download icons or images from a file as real SVG/PNG/JPG/PDF files in batch | Official | `download_assets` | figma-cli: `figma-cli export` |
+| Upload images or assets into a Figma file | Official | `upload_assets` | Console: `figma_set_image_fill` |
+| Create or edit a new design on the canvas from a natural-language description | Official | `use_figma` (load `/figma-use` first) | figma-cli: `figma-cli render` |
+| Write or read presenter speaker notes on Figma Slides | Official | `use_figma` + `/figma-use-slides` (`slide.speakerNotes`) | none |
+| Generate a whole Figma Slides deck with content from a prompt | Official | `generate_deck` if connected, else `use_figma` + `/figma-use-slides` | Console: `figma_create_slide`, `figma_add_text_to_slide` (no speaker notes) |
+| Create, read or update shader effects and shader fills | Official | `list_shaders`, `get_shader`, `create_shader`, `update_shader`, `list_file_shaders` | none |
+| Write a custom Figma plugin with UI into the team library | Official | `create_generative_plugin`, `update_generative_plugin`, `get_generative_plugin`, `list_generative_plugins` (load `figma-generative-plugins` first) | none |
+| Run a Weave workflow or AI image/video model from the agent | Official | `weave_find_model`, `weave_get_tool_inputs`, `weave_run_tool`, `weave_run_model` (+ upload, poll, cancel; first call only quotes) | none |
+| Draw a new FigJam diagram (flowchart, sequence, architecture) from a description | Official | `generate_diagram` | Console: `figjam_create_shape_with_text`, `figjam_create_connector` |
+| Capture a live running web UI into editable Figma design layers | Official | `generate_figma_design` (if connected) | figma-cli: `figma-cli recreate-url` |
+| Convert HTML already in hand into Figma design layers | Official | `html_to_figma` (if connected) | figma-cli: `figma-cli render` |
+| Batch create or update 10+ variables or tokens | Console | `figma_batch_create_variables`, `figma_batch_update_variables` | figma-cli: `figma-cli variables` |
+| Set up a full token architecture with collections and modes | Console | `figma_setup_design_tokens` | figma-cli: `figma-cli tokens` |
+| Export Figma variables to code token files (DTCG, CSS, SCSS, Tailwind, TS, Style Dictionary, Tokens Studio) | Console | `figma_export_tokens` | none |
+| Import or sync token values from code (DTCG JSON, CSS, Tailwind config) into Figma variables, diff-aware | Console | `figma_import_tokens` (CSS/Tailwind: `figma_ds_extract_tokens` first) | figma-cli: `figma-cli import` |
+| Extract a design system from an existing app codebase: analyze, tokens, Storybook scaffold, verify | Console | `figma_ds_analyze`, `figma_ds_extract_tokens`, `figma_ds_extract_component`, `figma_ds_scaffold`, `figma_ds_setup_storybook`, `figma_ds_verify`, `figma_ds_status` (Local mode) | none |
+| Check one component's design against its code for parity, interactively | Console | `figma_check_design_parity` | figma-cli: `figma-cli check` |
+| Generate component documentation | Console | `figma_generate_component_doc` | none |
+| Deep component spec or variant analysis for developers | Console | `figma_get_component_for_development_deep`, `figma_analyze_component_set` | none |
+| Build a component set from a variant matrix (State × Size…) in one call | Console | `figma_create_component_set` | figma-cli: `figma-cli variants` |
+| Create or fill component slots | Console | `figma_create_slot`, `figma_get_slots`, `figma_append_to_slot`, `figma_reset_slot`, `figma_add_slot_property` | figma-cli: `figma-cli slot` |
+| Audit, lint or accessibility-scan a design system | Console | `figma_audit_design_system_report`, `figma_lint_design`, `figma_audit_component_accessibility`, `figma_scan_code_accessibility` | figma-cli: `figma-cli lint`, `figma-cli a11y` |
+| Read or write design annotations | Console | `figma_get_annotations`, `figma_set_annotations` | figma-cli: `figma-cli annotate` |
+| Post or read review comments on a file | Console | `figma_post_comment`, `figma_get_comments` | none |
+| Edit an existing FigJam board: stickies, connectors, tables, code blocks, sections, auto-arrange | Console | `figjam_create_stickies`, `figjam_create_connector`, `figjam_create_table`, `figjam_create_code_block`, `figjam_create_section`, `figjam_auto_arrange` | figma-cli: `figma-cli figjam` |
+| Restructure an existing Slides deck: add, duplicate, delete, reorder slides, backgrounds, transitions | Console | `figma_create_slide`, `figma_duplicate_slide`, `figma_delete_slide`, `figma_reorder_slides`, `figma_set_slide_background`, `figma_set_slide_transition` | Official: `use_figma` + `/figma-use-slides` |
+| Find who edited a node, diff two versions, or build a changelog | Console | `figma_get_file_versions`, `figma_blame_node`, `figma_diff_versions`, `figma_generate_changelog` (uses REST quota) | none |
+| Inspect a shared-library component by key or import library variables | Console | `figma_get_library_component_by_key`, `figma_get_library_variables`, `figma_import_library_variable` | none |
+| Place an instance of an existing component on the canvas | Console | `figma_instantiate_component` | figma-cli: `figma-cli instantiate` |
+| Run the same script across several open Figma files | Console | `figma_execute_across_files` (Local mode) | none |
+| Debug a Figma plugin or read its console logs | Console | `figma_watch_console`, `figma_get_console_logs` | none |
+| Render a screen or UI from JSX code onto the canvas | figma-cli | `figma-cli render`, `figma-cli render-batch` | Console: `figma_execute` |
+| Recreate or screenshot a live website as a static Figma reference | figma-cli | `figma-cli recreate-url`, `figma-cli screenshot-url` | none |
+| Fail a CI job on design-system drift against a committed snapshot, no model involved | figma-cli | `figma-cli snapshot`, `figma-cli check` | Console: `figma_check_design_parity` |
+| Round-trip a DESIGN.md file with Figma (extract the file to DESIGN.md, import it back) | figma-cli | `figma-cli extract`, `figma-cli import` | none |
+| Author Figma Motion keyframes and timelines on the canvas | figma-cli | `figma-cli motion` | none |
+
+### Default routing rule
+
+- **Discovery + shipping to code** (search, libraries, codegen, Code Connect, assets, motion/video) → **Official**
+- **Operations** (create / edit / audit / sync / batch / forensics) → **Console**
+- **JSX canvas writes, CI drift, or no Official access** → **figma-cli**
+
+### Write canvas — plan-aware
+
+- Pro+ with Dev/Full seat → **Official** `use_figma` (first-party; writes Design, FigJam, Slides — not Make)
+- Starter (free) plan, View/Collab seat, or Official quota exhausted → that row's Fallback (usually `figma-cli render`)
+- Batch DS-structured writes → **Console** (plan-independent)
+
+Speaker notes are Official-only: Console's 16 Slides tools do not touch notes and `speakerNotes` is not in the public Plugin API typings (1.140.0). Checked from typings only — if Figma exposes it, `figma_execute` could write notes.
+
+---
+
+## TypeSafe router (ambiguous tasks)
+
+When the task matches **no row clearly, or rows on different routes**, ask TypeSafe's Jev model to pick the row. Clear single-row match → skip this and act.
+
+```bash
+python3 "<this skill's base directory>/scripts/route.py" --task "<one-line task>" \
+  --plan pro --seat dev --available official,console,figma-cli
+```
+
+Always quote the path (the installed skill directory contains spaces).
+
+- Required: `--plan` starter|pro|org (`free` = `starter`) · `--seat` view|collab|dev|full · `--available` = routes that passed the availability check. Add `--official-exhausted` after a 429 or daily cap.
+- Output JSON: `route`, `tool`, `capability`, `fallback`, `route_p` (probability mass of the picked row's route across all its rows — before any fallback), `row_p`, `top3`, `warnings`, and `rerouted_from` when the Fallback column was used.
+- If the returned `tool` is not in your tool list (gated Official tools such as `generate_figma_design`), use `fallback`.
+- Jev only picks the capability row. Code owns policy: availability, plan/seat quota, Weave cost gate, REST-quota warnings — always via the row's Fallback column, never by jumping to a different capability.
+- `low_confidence` (route mass < 0.5) or route `none_of_above` → use the default routing rule; mention `top3` to the user.
+- The Decision Matrix above is the single source of options and fallbacks — edit rows here, not in the script.
+- Key: `TYPESAFE_API_KEY` env, else `~/.config/typesafe/env`. No key / no network / bad response → exit 2 with `fallback` — route from the matrix yourself, never block.
+- Privacy: the task string is sent to api.typesafe.ai. The script refuses URLs, `figma.com` and file-key-like strings. Never include client names or node content.
+- `--selftest` checks parsing and policy offline; `--eval` runs a fixed set of real task strings against the live model.
+
+---
+
+## Rate limits — seat decides, not call frequency
+
+| Limit | View / Collab | Dev/Full · Starter | Dev/Full · Pro | Dev/Full · Org+ |
+|---|---|---|---|---|
+| REST Tier 1 (file, nodes, image export) | 6 / month | 10 / min | 15 / min | 20 / min |
+| REST Tier 2 (version history, variables, comments) | 5 / min | 25 / min | 50 / min | 100 / min |
+| REST Tier 3 (file metadata, components/styles, POST variables) | 10 / min | 50 / min | 100 / min | 150 / min |
+| Official MCP | 6 / month | 6 / month | 200 / day + 10 / min | 600 / day + 20 / min |
+
+- **Uses REST quota:** Console version/diff/blame tools (blame ≈ log₂(N) calls; `figma_get_file_versions` pages 50 at a time, diff costs 2 per comparison + 2 per component).
+- **No quota:** figma-cli (CDP), Console writes via Desktop Bridge.
+- Official exempt calls: `add_code_connect_map`, `generate_figma_design`, `whoami`.
+- **On 429:** let Console finish its own retry (3 tries, honors `Retry-After` up to 30s, 50-snapshot cache) → narrow scope (one component, short version range) → move non-REST work to figma-cli / Console bridge → tell the user the real fix is a Dev/Full seat on Pro or higher.
+
+---
+
+## Reliability & Fallback Protocol
+
+**Official MCP timeout** (large files / rate limit):
+1. Retry once automatically
+2. Use the row's Fallback; if it is `none`, tell the user and stop — do not substitute another capability
+3. Always notify user: `"⚠️ Official MCP timed out. Switched to <fallback> to continue."`
+4. Never silent-fail — always surface which route is active
+
+**Console Desktop Bridge not responding:**
+1. Wait ~15s — plugin auto-reconnect probe fires every 12s
+2. Still down → `figma_diagnose` / `figma_reconnect`
+3. Still down → re-import plugin manifest (Plugins → Development → Import from manifest → `~/.figma-console-mcp/plugin/manifest.json`)
+4. Do not suggest restarting Claude or killing ports — unless the upgrade's release notes require a client restart (e.g. v1.38.2); v1.40.x releases are server-only
+
+**figma-cli not connected:** `figma-cli status` → `figma-cli connect` (waits for Plugin API). Daemon older than CLI restarts itself (v2.2.4+).
+
+**Console safety notes:**
+- `figma_export_tokens` needs ≥ v1.40.1 (earlier versions could overwrite the token file with another file's data and report success). Confirm the active file first; prefer `strategy: "merge"`. Composed colors export correctly from v1.40.9.
+- Multi-file work: `figma_navigate` with `lock: true` pins the target file so writes cannot land in the designer's file; check `figma_list_open_files.targetLocked` before batch writes.
+
+---
+
+## Complementary Workflow
+
+All routes can run in the same session.
+
+```
+1. Token/variable architecture setup  →  Console (figma_setup_design_tokens)
+2. Component creation                 →  Console (systematic) | Official use_figma (agent-guided) | figma-cli render (JSX / no seat)
+3. Code generation from final design  →  Official (get_design_context + get_motion_context + Code Connect)
+4. Parity / drift detection           →  Console (figma_check_design_parity) | figma-cli check (CI)
+5. Component docs + annotations       →  Console (figma_generate_component_doc)
+```
+
+**Cross-MCP library pipeline:**
+```
+discover (Official: search_design_system)
+  → inspect       (Console: figma_get_library_component_by_key)
+  → instantiate   (Console: figma_instantiate_component)
+  → import tokens (Console: figma_get_library_variables → figma_import_library_variable)
+```
+
+**Token sync loop:**
+```
+figma_export_tokens  →  edit values in repo (DTCG JSON)  →  figma_import_tokens (dry-run → apply)
+```
+
+**Code → design system bootstrap (Console Local mode):**
+```
+figma_ds_analyze → figma_ds_extract_tokens → figma_import_tokens → figma_ds_scaffold → figma_ds_verify
+```
+
+**Deck with speaker notes:**
+```
+structure (Console slide tools or Official use_figma) → notes (Official use_figma slide.speakerNotes)
+```
+
+When in doubt: **Console for building, Official for discovery + shipping to code, figma-cli for JSX/CI or when there is no Official access.**
+
+---
+
+## Changelog
+
+- **2.0.0 · 2026-10-03** — figma-cli v2.2.5 added as third route; per-row Fallback column; TypeSafe router script; rate-limit section (seat-based). Official 25 → 40 tools (generative plugins, Weave, shaders writable, `get_figma_skill`); speaker notes via `use_figma` (Official-only). Console v1.40.9 composed-color token fix. Rows also added for features shipped since 2026-06-11: Official motion/video/shaders and `list_file_components_for_code_connect` (18 → 25); Console component set (v1.34), slots (v1.35), target lock (v1.36), audit report (v1.37), across-files (v1.39), `figma_ds_*` (v1.40.0). Web capture corrected to `generate_figma_design` (gated).
+- **2026-06-11** — `use_figma` GA (paid); asset I/O, token export/import, forensics, Slides, shared-library rows; Discovery→Official / Operations→Console.
+- **2026-03** — Official added `use_figma` write canvas (then beta), Code Connect suggestion engine.
