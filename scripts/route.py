@@ -38,6 +38,8 @@ EVAL = [
     ("reorder slides 3 and 5 and add a dissolve transition", "console"),
     ("what's the weather in Bangkok tomorrow", NONE),
     ("เพิ่มบทพูดให้ทุกสไลด์ในเด็คนี้", "official"),
+    ("generate a hero illustration image and place it in the landing page frame", "official"),
+    ("import my local React prototype project into Figma as a code layer", "official"),
     ("ใครแก้ padding ของปุ่มหลักเมื่อวาน", "console"),
     ("ตรวจ drift ระหว่าง component ใน design กับ code", "console"),
     ("สร้าง color variable 30 ตัวสำหรับ light และ dark mode", "console"),
@@ -174,6 +176,8 @@ def decide(rows, answer, plan, seat, available, official_exhausted=False):
         warnings.append("version-history tools use REST quota: Tier 2 5/min, Tier 1 6/month on this seat")
     if "weave_" in row["tool"]:
         warnings.append("Weave spends credits: quote first, user approves every run")
+    if "generate_image" in row["tool"]:
+        warnings.append("generate_image spends Figma AI credits on every call: confirm with the user first")
 
     route_p = mass[row["route"]]
     low = route_p < LOW_ROUTE_MASS
@@ -209,6 +213,10 @@ def selftest():
     split = {"probabilities": {batch: 0.4, setup: 0.35, canvas: 0.25}}  # same-route mass
     out = decide(rows, split, "pro", "dev", everything)
     assert out["route"] == "Console" and out["route_p"] == 0.75 and not out["low_confidence"], out
+    img = find(lambda r: "generate_image" in r["tool"])
+    out = decide(rows, pick(img), "pro", "dev", everything)
+    assert out["route"] == "Official" and out["fallback"] is None and any("AI credits" in w for w in out["warnings"]), out
+    assert find(lambda r: "send_code_to_figma" in r["tool"]) and find(lambda r: "/figma-spec" in r["tool"])
     assert decide(rows, pick(NONE), "pro", "dev", everything)["route"] == NONE
     try:
         parse_matrix("## Decision Matrix\n| a | Framelink | `x` | none |\n")

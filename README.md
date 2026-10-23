@@ -4,11 +4,11 @@ A Claude skill that picks the right tool for any Figma task, choosing between th
 
 | Route | What it is | Best at |
 |---|---|---|
-| **Official** | Figma-hosted remote MCP server | design-to-code, Code Connect, design-system discovery, asset I/O, motion/video/shaders, `use_figma` canvas writes (incl. Slides speaker notes) |
+| **Official** | Figma-hosted remote MCP server | design-to-code, Code Connect, design-system discovery, asset I/O, motion/video/shaders, AI image generation, code import into Figma Code, `use_figma` canvas writes (incl. Slides speaker notes, Figma Specs) |
 | **Console** | [Figma Console MCP](https://github.com/southleft/figma-console-mcp), self-hosted via the Desktop Bridge plugin | design-system operations: tokens, batch variables, audit, parity, docs, slots, FigJam, Slides structure, version forensics |
 | **figma-cli** | [figma-cli](https://github.com/silships/figma-cli), local CLI over Figma Desktop CDP | JSX canvas writes with no API key and no quota, website recreate, CI drift checks |
 
-Version **2.0.0** · data as of 2026-10-03 (Official 40 tools · Console v1.40.9 · figma-cli v2.2.5).
+Version **2.1.0** · data as of 2026-10-21 (Official 42 tools · Console v1.40.9 · figma-cli v2.2.5).
 
 ## How it works
 
@@ -43,7 +43,7 @@ python3 scripts/route.py --task "add speaker notes to every slide" \
 | `--official-exhausted` | Official hit 429 or its daily cap |
 | `--dry-run` | print the request without calling the API |
 | `--selftest` | offline parser + policy checks |
-| `--eval` | 13 fixed task strings (EN + TH) against the live model |
+| `--eval` | 15 fixed task strings (EN + TH) against the live model |
 
 The output is JSON with these fields:
 

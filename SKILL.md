@@ -1,8 +1,8 @@
 ---
 name: figma-mcp-router
-description: "Read this skill before ANY Figma task to select the correct Figma MCP server or the figma-cli. Trigger on: design to code, motion to code, export video, design tokens, token sync, variables, Code Connect, design system from code, component docs, parity check, slots, component set, FigJam, annotations, comments, capture website, HTML to Figma, render JSX, download assets, blame, version diff, changelog, Figma Slides, speaker notes, shaders, generative plugin, Weave, shared library, rate limit, 429, figma-cli. Thai triggers: งาน Figma ทุกประเภท, design token, ดึง token เป็น code, sync token กลับ Figma, สร้าง component, ตรวจ parity, ตรวจ drift, จัดการ design system, ดึง design system จาก code, FigJam board, annotation, generate code จาก design, batch variable, ดาวน์โหลด asset, ใครแก้ไฟล์, เทียบ version, สร้าง changelog, สไลด์, บทพูดสไลด์, ดึง component ข้ามไฟล์, ติด rate limit, ใช้ MCP หรือ CLI ตัวไหน."
+description: "Read this skill before ANY Figma task to select the correct Figma MCP server or the figma-cli. Trigger on: design to code, motion to code, export video, design tokens, token sync, variables, Code Connect, design system from code, component docs, parity check, slots, component set, FigJam, annotations, comments, capture website, HTML to Figma, render JSX, download assets, blame, version diff, changelog, Figma Slides, speaker notes, Figma Specs, PRD, generate image, send code to Figma, code layer, shaders, generative plugin, Weave, shared library, rate limit, 429, figma-cli. Thai triggers: งาน Figma ทุกประเภท, design token, ดึง token เป็น code, sync token กลับ Figma, สร้าง component, ตรวจ parity, ตรวจ drift, จัดการ design system, ดึง design system จาก code, FigJam board, annotation, generate code จาก design, batch variable, ดาวน์โหลด asset, ใครแก้ไฟล์, เทียบ version, สร้าง changelog, สไลด์, บทพูดสไลด์, ดึง component ข้ามไฟล์, ติด rate limit, ใช้ MCP หรือ CLI ตัวไหน."
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 <default_to_action>
@@ -19,14 +19,14 @@ Picks one of three routes per task:
 
 | Route | What it is | Wins at |
 |---|---|---|
-| **Official** | Figma-hosted remote MCP (first-party) | code-gen, Code Connect, DS discovery, asset I/O, motion/video/shaders, `use_figma` canvas writes incl. Slides speaker notes |
+| **Official** | Figma-hosted remote MCP (first-party) | code-gen, Code Connect, DS discovery, asset I/O, motion/video/shaders, AI image generation, importing code into Figma Code, `use_figma` canvas writes incl. Slides speaker notes and Figma Specs |
 | **Console** | Figma Console MCP (self-hosted, Desktop Bridge plugin) | DS operations: tokens, batch variables, audit, parity, docs, slots, FigJam edits, Slides structure, version forensics |
 | **figma-cli** | Local CLI over Figma Desktop CDP (`figma-cli`, not an MCP) | JSX canvas writes with no API key and no quota, live-website recreate, CI drift checks |
 
-> **Data as of 2026-10-03** · Official 40 tools · Console v1.40.9 (121 tools Local mode, 96 Cloud mode) · figma-cli v2.2.5
+> **Data as of 2026-10-21** · Official 42 tools (guide skills v2.2.163) · Console v1.40.9 (121 tools Local mode, 96 Cloud mode; no release since 2026-10-02) · figma-cli v2.2.5
 > Framelink / Sunnyside / Claude Talk to Figma are not installed here — do not route to them.
 
-**Availability check first.** Route only to what is actually connected. Official tools may appear under more than one server prefix — match on tool name (`get_design_context`), not prefix. Some Official tools are gated per account (`generate_figma_design`, `generate_deck`, `html_to_figma`): treat them as unavailable unless they appear in the tool list. figma-cli: `figma-cli status` must report both CDP and daemon connected. Console Cloud mode lacks Local-only tools (`figma_ds_*`, `figma_execute_across_files`).
+**Availability check first.** Route only to what is actually connected. Official tools may appear under more than one server prefix — match on tool name (`get_design_context`), not prefix. Some Official tools are gated per account (`generate_figma_design`, `generate_deck`, `html_to_figma`): treat them as unavailable unless they appear in the tool list. `generate_image` spends Figma AI credits on every call; `send_code_to_figma` into a Design file needs `whoami.code_layers_enabled`, and Figma Specs need `whoami` to show `specs_enabled` (check before the call). figma-cli: `figma-cli status` must report both CDP and daemon connected. Console Cloud mode lacks Local-only tools (`figma_ds_*`, `figma_execute_across_files`).
 
 ## Decision Matrix
 
@@ -42,12 +42,15 @@ The **Fallback** column is the only allowed substitute when the route is unavail
 | Read which libraries are bound to the file | Official | `get_libraries` | Console: `figma_get_library_components` |
 | Download icons or images from a file as real SVG/PNG/JPG/PDF files in batch | Official | `download_assets` | figma-cli: `figma-cli export` |
 | Upload images or assets into a Figma file | Official | `upload_assets` | Console: `figma_set_image_fill` |
-| Create or edit a new design on the canvas from a natural-language description | Official | `use_figma` (load `/figma-use` first) | figma-cli: `figma-cli render` |
+| Create or edit a new design on the canvas from a natural-language description (layout, frames, components; not AI raster image generation) | Official | `use_figma` (load `/figma-use` first) | figma-cli: `figma-cli render` |
 | Write or read presenter speaker notes on Figma Slides | Official | `use_figma` + `/figma-use-slides` (`slide.speakerNotes`) | none |
+| Generate a raster image from a prompt onto the canvas (new frame, or replace an existing image fill) | Official | `generate_image` (spends Figma AI credits; confirm with the user first) | none |
+| Import a local code project into Figma Code (Make) or a Design code layer | Official | `send_code_to_figma` (load `figma-code-workflows`; call without upload for instructions, upload the archive, call again with the receipt within 1 h) | none |
+| Read, write or comment on a Figma Spec (PRD, brief, RFC) | Official | `use_figma` + `/figma-spec` (`whoami` must show `specs_enabled`) | none |
 | Generate a whole Figma Slides deck with content from a prompt | Official | `generate_deck` if connected, else `use_figma` + `/figma-use-slides` | Console: `figma_create_slide`, `figma_add_text_to_slide` (no speaker notes) |
 | Create, read or update shader effects and shader fills | Official | `list_shaders`, `get_shader`, `create_shader`, `update_shader`, `list_file_shaders` | none |
 | Write a custom Figma plugin with UI into the team library | Official | `create_generative_plugin`, `update_generative_plugin`, `get_generative_plugin`, `list_generative_plugins` (load `figma-generative-plugins` first) | none |
-| Run a Weave workflow or AI image/video model from the agent | Official | `weave_find_model`, `weave_get_tool_inputs`, `weave_run_tool`, `weave_run_model` (+ upload, poll, cancel; first call only quotes) | none |
+| Run a specific Weave workflow or a named Weave AI image/video model from the agent | Official | `weave_find_model`, `weave_get_tool_inputs`, `weave_run_tool`, `weave_run_model` (+ upload, poll, cancel; first call only quotes) | none |
 | Draw a new FigJam diagram (flowchart, sequence, architecture) from a description | Official | `generate_diagram` | Console: `figjam_create_shape_with_text`, `figjam_create_connector` |
 | Capture a live running web UI into editable Figma design layers | Official | `generate_figma_design` (if connected) | figma-cli: `figma-cli recreate-url` |
 | Convert HTML already in hand into Figma design layers | Official | `html_to_figma` (if connected) | figma-cli: `figma-cli render` |
@@ -195,6 +198,7 @@ When in doubt: **Console for building, Official for discovery + shipping to code
 
 ## Changelog
 
+- **2.1.0 · 2026-10-21** — Official 40 → 42 tools: `generate_image` (AI image to canvas, spends credits) and `send_code_to_figma` (local project → Figma Code / code layer); new Official skills `figma-spec` (Figma Specs) and `figma-code-workflows`; three matrix rows added. Console unchanged at v1.40.9 (open PRs #138/#139 not merged); figma-cli still v2.2.5 (unreleased Slides-connect fix on main).
 - **2.0.0 · 2026-10-03** — figma-cli v2.2.5 added as third route; per-row Fallback column; TypeSafe router script; rate-limit section (seat-based). Official 25 → 40 tools (generative plugins, Weave, shaders writable, `get_figma_skill`); speaker notes via `use_figma` (Official-only). Console v1.40.9 composed-color token fix. Rows also added for features shipped since 2026-06-11: Official motion/video/shaders and `list_file_components_for_code_connect` (18 → 25); Console component set (v1.34), slots (v1.35), target lock (v1.36), audit report (v1.37), across-files (v1.39), `figma_ds_*` (v1.40.0). Web capture corrected to `generate_figma_design` (gated).
 - **2026-06-11** — `use_figma` GA (paid); asset I/O, token export/import, forensics, Slides, shared-library rows; Discovery→Official / Operations→Console.
 - **2026-03** — Official added `use_figma` write canvas (then beta), Code Connect suggestion engine.
