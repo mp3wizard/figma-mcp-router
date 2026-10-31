@@ -8,7 +8,7 @@ A Claude skill that picks the right tool for any Figma task, choosing between th
 | **Console** | [Figma Console MCP](https://github.com/southleft/figma-console-mcp), self-hosted via the Desktop Bridge plugin | design-system operations: tokens, batch variables, audit, parity, docs, slots, FigJam, Slides structure, version forensics |
 | **figma-cli** | [figma-cli](https://github.com/silships/figma-cli), local CLI over Figma Desktop CDP | JSX canvas writes with no API key and no quota, website recreate, CI drift checks |
 
-Version **2.1.0** · data as of 2026-10-21 (Official 42 tools · Console v1.40.9 · figma-cli v2.2.5).
+Version **2.2.0** · data as of 2026-10-31 (Official 42 tools · Console v1.46.0 · figma-cli v2.2.5).
 
 ## How it works
 
