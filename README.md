@@ -8,11 +8,11 @@ A Claude skill that picks the right tool for any Figma task, choosing between th
 | **Console** | [Figma Console MCP](https://github.com/southleft/figma-console-mcp), self-hosted via the Desktop Bridge plugin | design-system operations: tokens, batch variables, audit, parity, docs, slots, FigJam, Slides structure, version forensics |
 | **figma-cli** | [figma-cli](https://github.com/silships/figma-cli), local CLI over Figma Desktop CDP | JSX canvas writes with no API key and no quota, website recreate, CI drift checks |
 
-Version **2.2.0** · data as of 2026-10-31 (Official 42 tools · Console v1.46.0 · figma-cli v2.2.5).
+Version **2.3.1** · data as of 2026-11-29 (Official 50 tools · Console v2.3.1 · figma-cli v2.2.5).
 
 ## How it works
 
-[`SKILL.md`](SKILL.md) holds a **Decision Matrix**: one row per task type, with columns for the route, the primary tool, and a **Fallback**. If a route is unavailable or out of quota, Claude may only use that row's listed fallback. When the fallback is `none`, it stops and tells the user instead of switching to a different capability.
+[`SKILL.md`](skills/figma-mcp-router/SKILL.md) holds a **Decision Matrix**: one row per task type, with columns for the route, the primary tool, and a **Fallback**. If a route is unavailable or out of quota, Claude may only use that row's listed fallback. When the fallback is `none`, it stops and tells the user instead of switching to a different capability.
 
 The skill also covers:
 
@@ -23,7 +23,7 @@ The skill also covers:
 
 ## TypeSafe router
 
-Claude handles clear tasks straight from the matrix. For ambiguous tasks, [`scripts/route.py`](scripts/route.py) asks [TypeSafe](https://docs.typesafe.ai)'s Jev model to pick a matrix row. Code then applies policy:
+Claude handles clear tasks straight from the matrix. For ambiguous tasks, [`scripts/route.py`](skills/figma-mcp-router/scripts/route.py) asks [TypeSafe](https://docs.typesafe.ai)'s Jev model to pick a matrix row. Code then applies policy:
 
 - **Availability:** checks which routes are actually connected.
 - **Quota:** applies plan and seat limits.
@@ -31,7 +31,7 @@ Claude handles clear tasks straight from the matrix. For ambiguous tasks, [`scri
 - **Warnings:** Weave cost gate and REST quota.
 
 ```bash
-python3 scripts/route.py --task "add speaker notes to every slide" \
+python3 skills/figma-mcp-router/scripts/route.py --task "add speaker notes to every slide" \
   --plan pro --seat dev --available official,console,figma-cli
 ```
 
@@ -60,19 +60,28 @@ The script uses only the Python standard library.
 
 ## Install
 
-Upload the skill folder (`SKILL.md` + `scripts/`) as a Claude skill. To package it:
+This repository is a plugin marketplace with one plugin, `figma-mcp-router`. Installing it from GitHub keeps the skill in step with this repo.
+
+**claude.ai / Claude Desktop / Cowork:** Customize → Plugins → Add → Add marketplace → enter `mp3wizard/figma-mcp-router`. Then add the `figma-mcp-router` plugin from Discover. Turn on **Sync automatically**, or use **Check for updates** after a push. The plugin syncs to Claude Code at its next start.
+
+**Claude Code only:**
 
 ```bash
-cd .. && zip -r figma-mcp-router.skill figma-mcp-router/SKILL.md figma-mcp-router/scripts/route.py
+claude plugin marketplace add mp3wizard/figma-mcp-router
+claude plugin install figma-mcp-router@mp3wizard-figma-mcp-router
 ```
+
+Layout: `.claude-plugin/marketplace.json` lists the plugin, `.claude-plugin/plugin.json` is its manifest, and the skill lives in `skills/figma-mcp-router/` (`SKILL.md` + `scripts/route.py`).
 
 ## Maintaining
 
-The Decision Matrix in `SKILL.md` is the single source of truth: `route.py` parses it at runtime. To add or change a capability, edit the matrix row and don't touch the script. Afterwards, run:
+The Decision Matrix in `skills/figma-mcp-router/SKILL.md` is the single source of truth: `route.py` parses it at runtime. To add or change a capability, edit the matrix row and don't touch the script. Afterwards, run:
 
 ```bash
-python3 scripts/route.py --selftest
-python3 scripts/route.py --eval
+python3 skills/figma-mcp-router/scripts/route.py --selftest
+python3 skills/figma-mcp-router/scripts/route.py --eval
 ```
 
 Version history is in the Changelog section at the bottom of `SKILL.md`.
+
+**Releasing:** bump `version` in `.claude-plugin/plugin.json` (and `metadata.version` in `SKILL.md`) on every change. Installed copies only update when that version changes.

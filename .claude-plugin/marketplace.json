@@ -1,0 +1,14 @@
+{
+  "name": "mp3wizard-figma-mcp-router",
+  "description": "figma-mcp-router plugin, synced from this repository",
+  "owner": {
+    "name": "mp3wizard"
+  },
+  "plugins": [
+    {
+      "name": "figma-mcp-router",
+      "source": "./",
+      "description": "Picks the right Figma route (Official Figma MCP, Figma Console MCP or figma-cli) for any Figma task."
+    }
+  ]
+}

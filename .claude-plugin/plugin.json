@@ -1,0 +1,11 @@
+{
+  "name": "figma-mcp-router",
+  "version": "2.3.1",
+  "description": "Picks the right Figma route (Official Figma MCP, Figma Console MCP or figma-cli) for any Figma task from a Decision Matrix, with a TypeSafe router script for ambiguous tasks.",
+  "author": {
+    "name": "mp3wizard"
+  },
+  "repository": "https://github.com/mp3wizard/figma-mcp-router",
+  "license": "MIT",
+  "keywords": ["figma", "mcp", "router", "design-system"]
+}
