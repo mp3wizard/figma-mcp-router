@@ -2,7 +2,7 @@
 name: figma-mcp-router
 description: "Read this skill before ANY Figma task to select the correct Figma MCP server or the figma-cli. Trigger on: design to code, motion to code, export video, animation, auto layout, grid layout, design tokens, token sync, variables, Code Connect, design system from code, component docs, parity check, slots, component set, FigJam, annotations, comments, capture website, HTML to Figma, import web page, import SVG icons, icon set, export assets, Mermaid diagram, design-system adherence, branch, render JSX, download assets, blame, version diff, changelog, Figma Slides, speaker notes, Figma Specs, PRD, generate image, send code to Figma, code layer, shaders, generative plugin, Weave, shared library, rate limit, 429, figma-cli. Thai triggers: งาน Figma ทุกประเภท, design token, ดึง token เป็น code, sync token กลับ Figma, สร้าง component, ตรวจ parity, ตรวจ drift, จัดการ design system, ดึง design system จาก code, FigJam board, annotation, generate code จาก design, batch variable, ดาวน์โหลด asset, ใครแก้ไฟล์, เทียบ version, สร้าง changelog, สไลด์, บทพูดสไลด์, ดึง component ข้ามไฟล์, ติด rate limit, ใช้ MCP หรือ CLI ตัวไหน."
 metadata:
-  version: "2.4.0"
+  version: "2.5.0"
 ---
 
 <default_to_action>
@@ -23,7 +23,7 @@ Picks one of three routes per task:
 | **Console** | Figma Console MCP (self-hosted, Desktop Bridge plugin) | DS operations: tokens, batch variables, audit, parity, docs, slots, FigJam edits, Slides structure, version forensics |
 | **figma-cli** | Local CLI over Figma Desktop CDP (`figma-cli`, not an MCP) | JSX canvas writes with no API key and no quota, live-website recreate, CI drift checks |
 
-> **Data as of 2026-11-30** · Official 50 tools (guide skills v2.2.239) · Console v2.4.1 (158 tools Local mode, 127 Cloud mode) · figma-cli v2.2.5
+> **Data as of 2026-12-01** · Official 50 tools (guide skills v2.2.246) · Console v2.5.1 (158 tools Local mode, 127 Cloud mode) · figma-cli v2.2.5
 > Framelink / Sunnyside / Claude Talk to Figma are not installed here — do not route to them.
 
 **Availability check first.** Route only to what is actually connected. Official tools may appear under more than one server prefix — match on tool name (`get_design_context`), not prefix. Some Official tools are gated per account (`generate_figma_design`, `generate_deck`, `html_to_figma`): treat them as unavailable unless they appear in the tool list. When `create_session` is in the tool list, call it once the fileKey is known (`fileKey` + short `description`) before any Official file tool, read-only ones included, and pass the returned `sessionId` to every call that accepts it. `generate_image` spends Figma AI credits on every call; `send_code_to_figma` into a Design file needs `whoami.code_layers_enabled`; for Figma Specs, check that `figma.spec` is defined in the first `use_figma` script (undefined = Specs not enabled on that plan, stop). figma-cli: `figma-cli status` must report both CDP and daemon connected. Console Cloud mode lacks Local-only tools (`figma_ds_*`, `figma_execute_across_files`, `figma_preview/publish/unpublish_code_connect`). Console v2.x Local mode lists only a core set: before using a tool from another toolset (`variables`, `components`, `parity`, `docs`, `debug`, `motion`, `figjam`, `slides`, `extraction`, `assets`, `codeconnect`, `inspect`), call `figma_enable_toolsets`; if the tool still is not listed, run it through `figma_call` (non-destructive tools only). `generate_vector_illustration` spends Figma AI credits like `generate_image`.
@@ -65,7 +65,7 @@ The **Fallback** column is the only allowed substitute when the route is unavail
 | Find the code layers on a page or across a file (position, size, linked dev resources; creating/editing code layers is Official `send_code_to_figma`) | Console | `figma_get_code_layers` | none |
 | Batch create or update 10+ variables or tokens | Console | `figma_batch_create_variables`, `figma_batch_update_variables` | figma-cli: `figma-cli variables` |
 | Set up a full token architecture with collections and modes | Console | `figma_setup_design_tokens` | figma-cli: `figma-cli tokens` |
-| Export Figma variables to code token files (DTCG, CSS, SCSS, Tailwind, TS, Style Dictionary, Tokens Studio) | Console | `figma_export_tokens` | none |
+| Export Figma variables to code token files (DTCG, CSS, SCSS, Tailwind, TS, Style Dictionary, Tokens Studio), including values aliased from other libraries (≥ v2.5.0, read through the Desktop Bridge; `libraryTokens: "skip"` keeps the old behavior) | Console | `figma_export_tokens` | none |
 | Import or sync token values from code (DTCG JSON, CSS, Tailwind config) into Figma variables, diff-aware, including motion tokens (TIMING/EASING from DTCG `duration`/`cubicBezier`) | Console | `figma_import_tokens` (CSS/Tailwind: `figma_ds_extract_tokens` first) | figma-cli: `figma-cli import` |
 | Extract a design system from an existing app codebase: analyze, tokens, Storybook scaffold, verify | Console | `figma_ds_analyze`, `figma_ds_extract_tokens`, `figma_ds_extract_component`, `figma_ds_scaffold`, `figma_ds_setup_storybook`, `figma_ds_verify`, `figma_ds_status` (Local mode) | none |
 | Check one component's design against its code for parity, interactively | Console | `figma_check_design_parity` | figma-cli: `figma-cli check` |
@@ -159,12 +159,12 @@ Always quote the path (the installed skill directory contains spaces).
 1. Wait ~15s — plugin auto-reconnect probe fires every 12s
 2. Still down → `figma_diagnose` / `figma_reconnect`
 3. Still down → re-import plugin manifest (Plugins → Development → Import from manifest → `~/.figma-console-mcp/plugin/manifest.json`)
-4. Do not suggest restarting Claude or killing ports — unless the upgrade's release notes require a client restart (e.g. v1.38.2). v2.0.0, v2.1.1 and v2.1.2 need a plugin re-import; v2.2.x - v2.4.x are server-only
+4. Do not suggest restarting Claude or killing ports — unless the upgrade's release notes require a client restart (e.g. v1.38.2). v2.0.0, v2.1.1 and v2.1.2 need a plugin re-import; v2.2.x - v2.5.x are server-only
 
 **figma-cli not connected:** `figma-cli status` → `figma-cli connect` (waits for Plugin API). Daemon older than CLI restarts itself (v2.2.4+).
 
 **Console safety notes:**
-- `figma_export_tokens` needs ≥ v1.40.1 (earlier versions could overwrite the token file with another file's data and report success). Confirm the active file first; prefer `strategy: "merge"`. Composed colors export correctly from v1.40.9.
+- `figma_export_tokens` needs ≥ v1.40.1 (earlier versions could overwrite the token file with another file's data and report success). Confirm the active file first; prefer `strategy: "merge"`. Composed colors export correctly from v1.40.9. From v2.5.0 aliases into other libraries resolve to real values (needs the Desktop Bridge; without it the export falls back and says so), and `figma_import_tokens` never creates or changes library variables.
 - `figma_set_fills` / `figma_set_strokes` accept CSS colors (`oklch()`, `lab()`, `color(display-p3 …)`, `hsl()`) from v1.46.0; `figma_set_text` sets `textWrapStyle` and `fontVariations` without resending text.
 - Multi-file work: `figma_navigate` with `lock: true` pins the target file so writes cannot land in the designer's file; check `figma_list_open_files.targetLocked` before batch writes.
 
@@ -211,6 +211,7 @@ When in doubt: **Console for building, Official for discovery + shipping to code
 
 ## Changelog
 
+- **2.5.0 · 2026-12-01** — Console v2.4.1 → v2.5.1 (158 tools Local / 127 Cloud, unchanged): `figma_export_tokens` and the Token Browser resolve variables aliased from other libraries (export row and safety note updated); the bridge falls back to `127.0.0.1` when `::1` is unreachable. Official unchanged at 50 tools, guide skills v2.2.239 → v2.2.246.
 - **2.4.0 · 2026-11-30** — Console v2.3.1 → v2.4.1 (158 tools Local unchanged, Cloud 124 → 127): MCP Apps (`figma_browse_tokens`, `figma_audit_design_system`) open again, run in Cloud Mode, and add Ask to fix, Open in Figma and token downloads (new matrix row); the audit now detects the primitive tier by structure; a disconnected pinned file no longer lets commands run in another file. Official unchanged (50 tools, no new guide commits).
 - **2.3.1 · 2026-11-29** — Packaging only: the repo is now a plugin marketplace (`.claude-plugin/marketplace.json` + `plugin.json`, skill under `skills/figma-mcp-router/`), so claude.ai and Claude Code can install and update it from GitHub instead of a manual upload. Routing content unchanged.
 - **2.3.0 · 2026-11-29** — Console v1.46.0 → v2.3.1 (130 → 158 tools Local, 124 Cloud): toolsets (call `figma_enable_toolsets` before non-core tools), design-system adherence (`figma_resolve_components`, `figma_audit_adherence`, `figma_audit_code_adherence`, `figma_check_library_parity`, `figma_bind_tokens`), assets (`figma_import_svg`, `figma_import_image`, `figma_export_assets`), FigJam diagrams (`figjam_generate_diagram` / `_replace_` / `_read_`), Code Connect generate/map/audit/publish, `figma_import_html`. Official 42 → 50 tools: `get_comments`, `create_branch`, `generate_vector_illustration`, `weave_build_workflow`, `weave_get_node_catalog`, `weave_get_workflow`, `weave_search_workspace`, `weave_request_report`; skills v2.2.239 (`figma-3d-transforms`, `figma-weave-workflows`, `send_code_to_figma` via GitHub/git). Seven rows added; fallbacks for asset download/upload, diagrams, HTML/web import and comments now point to the new Console tools.
